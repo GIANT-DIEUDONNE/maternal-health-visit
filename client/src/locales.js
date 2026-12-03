@@ -487,6 +487,20 @@ const phraseTranslations = {
     "L’aide IA a mis trop de temps à répondre. Veuillez réessayer.",
     "Ubufasha bwa AI bwatinze gusubiza. Ongera ugerageze."
   ],
+  "Guest AI help is limited to 5 questions per hour. Sign in or try again later.": [
+    "L’aide IA pour les visiteurs est limitée à 5 questions par heure. Connectez-vous ou réessayez plus tard.",
+    "Abashyitsi bemerewe kubaza AI inshuro 5 mu isaha. Injira cyangwa wongere ugerageze nyuma."
+  ],
+  "Guest AI help is temporarily busy. Please try again later.": [
+    "L’aide IA pour les visiteurs est temporairement occupée. Veuillez réessayer plus tard.",
+    "Ubufasha bwa AI ku bashyitsi burahuze ubu. Ongera ugerageze nyuma."
+  ],
+  "Back to dashboard": ["Retour au tableau de bord", "Subira kuri paji y'ibanze"],
+  "Mother details": ["Informations sur la mère", "Amakuru ya mama"],
+  "Her visit schedule will be calculated from the expected due date.": [
+    "Son calendrier de visites sera calculé à partir de la date prévue d’accouchement.",
+    "Gahunda yo gusurwa izabarwa hashingiwe ku itariki ateganyirijeho kubyara."
+  ],
   "Health Records": ["Dossiers médicaux", "Inyandiko z'ubuzima"],
   "Dashboard navigation": ["Navigation du tableau de bord", "Kuyobora paji y'ibanze"],
   "Main navigation": ["Navigation principale", "Kuyobora ahabanza"],

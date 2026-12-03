@@ -6,7 +6,7 @@ Mother accounts see an in-app dashboard reminder the day before a scheduled visi
 
 Password recovery uses an SMS verification code sent through Twilio Verify. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_VERIFY_SERVICE_SID` to enable it. Account phone numbers must use international format (E.164); existing accounts without a matching number can contact support at `0790684556`.
 
-Mothers can ask nurses to confirm availability for a scheduled visit from the dashboard. Nurses can confirm that date or propose a different date and message; when the mother accepts an alternative, the visit schedule and reminders use the accepted date. Gemini AI Help is available to signed-in users for app guidance and general questions. Configure `GEMINI_API_KEY` on the API server to enable it (`GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`). Chat messages are sent to Google's Gemini API and are not stored by this app; users are warned not to share personal or medical details. AI replies are not a substitute for professional medical care.
+Mothers can ask nurses to confirm availability for a scheduled visit from the dashboard. Nurses can confirm that date or propose a different date and message; when the mother accepts an alternative, the visit schedule and reminders use the accepted date. Gemini AI Help is available on landing/login pages and dashboards. Signed-out guests may send up to five questions per IP address per hour; signed-in users use the authenticated chat. Configure `GEMINI_API_KEY` on the API server to enable it (`GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`). Chat messages are sent to Google's Gemini API and are not stored by this app; users are warned not to share personal or medical details. AI replies are not a substitute for professional medical care.
 
 The Messages page email button opens a pre-addressed Gmail compose window in a new tab; it does not depend on a mail app being configured on the device. WhatsApp's automatic support reply requires a Meta WhatsApp Business/Cloud API number. Set `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, and `WHATSAPP_GRAPH_API_VERSION` in the API deployment environment. `WHATSAPP_AUTO_REPLY` can override the default response. Configure the Meta webhook callback URL as `https://<your-api-host>/api/webhooks/whatsapp`, use the same verify token, and subscribe to the `messages` webhook field. The webhook verifies Meta's `X-Hub-Signature-256` before sending replies. Replies will remain disabled until these credentials and the Meta webhook subscription are configured. Never commit or share the access token or app secret.
 
@@ -23,7 +23,7 @@ The sample data has no accounts and is read-only except to nurses. Re-running th
 
 ## API outline
 
-All routes except `/api/auth/register`, `/api/auth/login`, `/api/auth/forgot-password`, `/api/auth/reset-password`, and `/api/health` require `Authorization: Bearer <token>`. The server validates the signed token and loads the user's current role from MongoDB for each request.
+All routes except `/api/auth/register`, `/api/auth/login`, `/api/auth/forgot-password`, `/api/auth/reset-password`, `/api/ai-help/public-chat`, and `/api/health` require `Authorization: Bearer <token>`. The server validates the signed token and loads the user's current role from MongoDB for each request.
 
 - `POST /api/auth/forgot-password` with `{ "email": "...", "phone": "+1234567890" }` — sends a Twilio Verify SMS code when the account details match
 - `POST /api/auth/reset-password` with `{ "email": "...", "phone": "+1234567890", "code": "...", "newPassword": "..." }` — verifies the SMS code and updates the password
@@ -45,6 +45,7 @@ All routes except `/api/auth/register`, `/api/auth/login`, `/api/auth/forgot-pas
 - `PATCH /api/availability-requests/:id` — nurse confirms the requested date with `{ "status": "confirmed", "responseMessage": "..." }` or suggests another future date before the due date with `{ "status": "proposed", "responseDate": "...", "responseMessage": "..." }`
 - `PATCH /api/availability-requests/:id/accept` — the mother accepts the nurse's proposed alternative date
 - `POST /api/ai-help/chat` with `{ "messages": [{ "role": "user", "text": "..." }] }` — authenticated Gemini chat proxy; requires `GEMINI_API_KEY`
+- `POST /api/ai-help/public-chat` with `{ "messages": [{ "role": "user", "text": "..." }] }` — guest Gemini chat proxy, limited to five questions per IP per hour
 
 Bad input and invalid visit order return `400`; missing records return `404`; unauthenticated requests return `401`; role failures return `403`.
 

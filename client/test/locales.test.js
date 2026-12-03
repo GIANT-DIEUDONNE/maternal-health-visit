@@ -30,4 +30,6 @@ test("availability requests and AI help labels are translated", () => {
   assert.equal(translateText("Ask about nurse availability", "fr"), "Demander si l’infirmière est disponible");
   assert.equal(translateText("Accept alternative date", "rw"), "Emera indi tariki");
   assert.equal(translateText("AI Help", "fr"), "Aide IA");
+  assert.equal(translateText("Back to dashboard", "rw"), "Subira kuri paji y'ibanze");
+  assert.equal(translateText("Guest AI help is limited to 5 questions per hour. Sign in or try again later.", "fr"), "L’aide IA pour les visiteurs est limitée à 5 questions par heure. Connectez-vous ou réessayez plus tard.");
 });

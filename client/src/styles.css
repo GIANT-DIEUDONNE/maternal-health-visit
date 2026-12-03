@@ -372,6 +372,17 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
 .form-panel { padding: 32px; border: 1px solid var(--line); border-radius: 12px; background: white; }
 .form-panel h1 { font-size: 29px; }
 .form-panel > p { margin-bottom: 23px; }
+.add-mother-page { max-width: 1050px; align-self: center; }
+.add-mother-card { max-width: 760px; padding: 23px; border: 1px solid #e7d8f4; border-radius: 15px; background: #ffffffed; box-shadow: 0 4px 13px #4b16780c; }
+.add-mother-card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.add-mother-card-heading h2 { margin: 0 0 4px; color: #321453; font-size: 15px; }
+.add-mother-card-heading p { margin: 0; color: #765b90; font-size: 10px; line-height: 1.5; }
+.add-mother-card .form-stack { max-width: 640px; }
+.add-mother-card .field { color: #5b3b76; }
+.add-mother-card .field input { border-color: #e3d6ec; border-radius: 8px; }
+.add-mother-card .field input:focus { border-color: #8a35cc; box-shadow: 0 0 0 3px #8a35cc20; }
+.add-mother-card .button-primary { justify-self: start; min-width: 180px; border-radius: 9px; background: #7116bd; box-shadow: 0 5px 13px #5c159324; }
+.add-mother-card .button-primary:hover:not(:disabled) { background: #58108e; }
 .detail-page { padding-top: 39px; }
 .detail-page > .back-link { margin-bottom: 18px; }
 .profile-hero { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 25px 28px; border: 1px solid var(--line); border-radius: 12px; background: white; }
@@ -472,6 +483,8 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
   .sidebar-badge { position: absolute; transform: translate(17px, -9px); min-width: 15px; height: 15px; font-size: 8px; }
   .sidebar-link-care-plans, .sidebar-link-appointments { display: none; }
   .settings-page { padding-top: 32px; }
+  .add-mother-card { padding: 17px 15px; }
+  .add-mother-card .button-primary { width: 100%; }
   .settings-card { padding: 17px 16px; }
   .admin-panel { padding: 16px 13px; }
   .admin-panel-heading { align-items: flex-start; flex-direction: column; gap: 9px; }

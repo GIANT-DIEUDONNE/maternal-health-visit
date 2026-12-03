@@ -48,7 +48,7 @@ function AppContent() {
   }, [session?.user?.preferredLanguage, language, setLanguage]);
   const location = useLocation();
   const navigate = useNavigate();
-  const dashboardArea = ["/admin", "/dashboard", "/settings", "/messages", "/health-records"].includes(location.pathname)
+  const dashboardArea = ["/admin", "/dashboard", "/settings", "/messages", "/health-records", "/mothers/new"].includes(location.pathname)
     || (location.pathname.startsWith("/mothers/") && location.pathname !== "/mothers/new");
   const visitReminder = useVisitReminder(session?.token, session?.user?.role === "mother", remindersEnabled);
   const updateSession = (value) => {
@@ -101,11 +101,11 @@ function AppContent() {
         <Route path="/settings" element={<Protected session={session}><SettingsPage session={session} visitReminder={visitReminder} remindersEnabled={remindersEnabled} onReminderPreferenceChange={updateReminderPreference} onSessionUpdate={updateSession} onLogout={logout} onLanguageChange={updateLanguage} /></Protected>} />
         <Route path="/messages" element={<Protected session={session}><MessagesPage session={session} visitReminder={visitReminder} onLogout={logout} onLanguageChange={updateLanguage} /></Protected>} />
         <Route path="/health-records" element={<Protected session={session}><HealthRecordsPage session={session} visitReminder={visitReminder} onLogout={logout} onLanguageChange={updateLanguage} /></Protected>} />
-        <Route path="/mothers/new" element={<Protected session={session} role="nurse"><MotherForm session={session} /></Protected>} />
+        <Route path="/mothers/new" element={<Protected session={session} role="nurse"><MotherForm session={session} visitReminder={visitReminder} onLogout={logout} onLanguageChange={updateLanguage} /></Protected>} />
         <Route path="/mothers/:id" element={<Protected session={session}><MotherDetail session={session} visitReminder={visitReminder} onLogout={logout} onLanguageChange={updateLanguage} /></Protected>} />
         <Route path="*" element={<Navigate to={session ? "/dashboard" : "/"} replace />} />
       </Routes>
-      {session && <AiHelpChat session={session} />}
+      {session ? <AiHelpChat session={session} /> : ["/", "/login"].includes(location.pathname) && <AiHelpChat />}
     </div>
   );
 }
@@ -799,8 +799,8 @@ function AiHelpChat({ session }) {
     setBusy(true);
     setError("");
     try {
-      const response = await api("/ai-help/chat", {
-        token: session.token,
+      const response = await api(session ? "/ai-help/chat" : "/ai-help/public-chat", {
+        token: session?.token,
         method: "POST",
         body: JSON.stringify({ messages: nextMessages.slice(-10) })
       });
@@ -1367,7 +1367,7 @@ function DashboardSidebar({ session, activePage, missedCount, onLogout }) {
   const isNurse = session.user.role === "nurse";
   const isAdmin = session.user.role === "admin";
   const isAdminPage = window.location.pathname === "/admin";
-  const isDashboard = activePage === "dashboard";
+  const isDashboard = window.location.pathname === "/dashboard";
   const carePlansPath = isDashboard ? "#care-plans" : "/dashboard#care-plans";
   const appointmentsPath = isDashboard ? `#${isNurse ? "follow-ups" : "appointments"}` : `/dashboard#${isNurse ? "follow-ups" : "appointments"}`;
   return (
@@ -1502,7 +1502,7 @@ function MotherCard({ mother, token, onRemove, removing = false, removalDisabled
   );
 }
 
-function MotherForm({ session }) {
+function MotherForm({ session, visitReminder, onLogout, onLanguageChange }) {
   const navigate = useNavigate();
   const [values, setValues] = useState({ name: "", phone: "", dueDate: "" });
   const [error, setError] = useState("");
@@ -1522,10 +1522,31 @@ function MotherForm({ session }) {
   };
   return (
     <LocalizedMarkup>
-      <main className="form-page">
-        <div className="form-page-actions"><Link to="/" className="back-link">← Back to care plans</Link></div>
-        <section className="form-panel"><span className="eyebrow">NEW CARE PLAN</span><h1>Add a mother</h1><p>We’ll create a personalized schedule of five visits based on her due date.</p><form onSubmit={submit} className="form-stack"><Field label="Full name" value={values.name} onChange={(name) => setValues({ ...values, name })} required /><Field label="Phone number" type="tel" value={values.phone} onChange={(phone) => setValues({ ...values, phone })} required /><Field label="Expected due date" type="date" value={values.dueDate} onChange={(dueDate) => setValues({ ...values, dueDate })} required />{error && <ErrorBanner>{error}</ErrorBanner>}<button className="button button-primary" disabled={busy}>{busy ? "Creating..." : "Create care plan"} <span>→</span></button></form></section>
-      </main>
+      <div className="dashboard-layout dashboard-role-nurse">
+        <DashboardSidebar session={session} activePage="dashboard" missedCount={0} onLogout={onLogout} />
+        <div className="dashboard-main">
+          <Header session={session} onLogout={onLogout} visitReminder={visitReminder} dashboard onLanguageChange={onLanguageChange} />
+          <div className="dashboard-workspace">
+            <main className="page-wrap dashboard-page add-mother-page">
+              <Link to="/dashboard" className="back-link">← Back to dashboard</Link>
+              <div className="page-heading dashboard-heading">
+                <div><span className="eyebrow">NEW CARE PLAN</span><h1>Add a mother</h1><p>Enter her details to create a care plan with five scheduled visits.</p></div>
+              </div>
+              <section className="add-mother-card">
+                <div className="add-mother-card-heading"><span className="settings-card-icon" aria-hidden="true">♡</span><div><h2>Mother details</h2><p>Her visit schedule will be calculated from the expected due date.</p></div></div>
+                <form onSubmit={submit} className="form-stack">
+                  <Field label="Full name" value={values.name} onChange={(name) => setValues({ ...values, name })} required />
+                  <Field label="Phone number" type="tel" value={values.phone} onChange={(phone) => setValues({ ...values, phone })} required />
+                  <Field label="Expected due date" type="date" value={values.dueDate} onChange={(dueDate) => setValues({ ...values, dueDate })} required />
+                  {error && <ErrorBanner>{error}</ErrorBanner>}
+                  <button className="button button-primary" disabled={busy}>{busy ? "Creating..." : "Create care plan"} <span>→</span></button>
+                </form>
+              </section>
+            </main>
+            <ContactStrip />
+          </div>
+        </div>
+      </div>
     </LocalizedMarkup>
   );
 }

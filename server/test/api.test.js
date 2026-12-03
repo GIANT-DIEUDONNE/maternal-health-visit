@@ -374,6 +374,23 @@ test("AI help requires authentication, validates chat history, and uses the serv
   assert.deepEqual(JSON.parse(upstreamRequest.options.body).generationConfig, { maxOutputTokens: 700 });
 });
 
+test("public AI help allows five guest questions per IP per hour", async () => {
+  const publicApp = createApp({
+    aiHelp: {
+      apiKey: "test-gemini-key",
+      fetchImpl: async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "Hello." }] } }] }) })
+    }
+  });
+  const question = { messages: [{ role: "user", text: "How do I use this app?" }] };
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await request(publicApp).post("/api/ai-help/public-chat").send(question);
+    assert.equal(response.status, 200);
+  }
+  const limited = await request(publicApp).post("/api/ai-help/public-chat").send(question);
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers["retry-after"]) > 0);
+});
+
 test("nurse can add notes to completed visits, but mothers cannot edit them", async () => {
   const visit = await Visit.findOne({ motherId: mother.id, visitNo: 1 });
   visit.completedAt = new Date();

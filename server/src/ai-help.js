@@ -31,11 +31,37 @@ export function createAiHelpRouter(express, options = {}) {
   const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY;
   const model = options.model ?? process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
   const fetchImpl = options.fetchImpl ?? fetch;
+  const publicUsage = new Map();
+  const publicLimit = 5;
+  const publicWindowMs = 60 * 60 * 1000;
 
-  router.post("/chat", requireAuth, async (req, res) => {
+  const chat = async (req, res, isPublic) => {
     const input = chatInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: "Send up to 10 valid chat messages, ending with your question." });
     if (!apiKey) return res.status(503).json({ error: "AI help is not configured yet. Please contact your administrator." });
+
+    if (isPublic) {
+      const now = Date.now();
+      const ip = req.ip || req.socket.remoteAddress || "unknown";
+      const recentRequests = (publicUsage.get(ip) || []).filter((timestamp) => timestamp > now - publicWindowMs);
+      if (recentRequests.length >= publicLimit) {
+        const retryAfter = Math.max(1, Math.ceil((recentRequests[0] + publicWindowMs - now) / 1000));
+        res.set("Retry-After", String(retryAfter));
+        return res.status(429).json({ error: "Guest AI help is limited to 5 questions per hour. Sign in or try again later." });
+      }
+      if (!publicUsage.has(ip) && publicUsage.size >= 10000) {
+        for (const [address, timestamps] of publicUsage) {
+          const activeRequests = timestamps.filter((timestamp) => timestamp > now - publicWindowMs);
+          if (activeRequests.length) publicUsage.set(address, activeRequests);
+          else publicUsage.delete(address);
+        }
+        if (publicUsage.size >= 10000) {
+          return res.status(503).json({ error: "Guest AI help is temporarily busy. Please try again later." });
+        }
+      }
+      recentRequests.push(now);
+      publicUsage.set(ip, recentRequests);
+    }
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
@@ -74,7 +100,10 @@ export function createAiHelpRouter(express, options = {}) {
     } finally {
       clearTimeout(timeout);
     }
-  });
+  };
+
+  router.post("/chat", requireAuth, (req, res) => chat(req, res, false));
+  router.post("/public-chat", (req, res) => chat(req, res, true));
 
   return router;
 }
