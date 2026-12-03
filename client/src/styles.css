@@ -110,7 +110,7 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
 .small { font-size: 10px; }
 .muted { color: #909992; }
 .dashboard-layout { min-height: 100vh; display: grid; grid-template-columns: 196px minmax(0, 1fr); background: #fbf7ff; }
-.dashboard-layout.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+.dashboard-layout.sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
 .dashboard-layout.sidebar-collapsed .dashboard-sidebar { display: none; }
 .dashboard-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 22px 11px 17px; color: #fff; background: linear-gradient(180deg, #54108e, #3e0875 78%, #35066a); }
 .sidebar-brand { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 2px 6px 24px; color: #fff; text-align: center; font: 700 14px/1.2 Manrope, sans-serif; }
@@ -140,6 +140,7 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
 .dashboard-topbar .profile-avatar { width: 30px; height: 30px; flex-basis: 30px; }
 .dashboard-layout:not(.sidebar-collapsed) .dashboard-topbar .sidebar-toggle { position: fixed; z-index: 4; top: 13px; left: 148px; }
 .dashboard-layout.sidebar-collapsed .dashboard-topbar .sidebar-toggle { position: fixed; z-index: 4; top: 13px; left: 12px; }
+.dashboard-layout.sidebar-collapsed .dashboard-topbar .brand { margin-left: 48px; }
 .dashboard-workspace { min-height: calc(100vh - 62px); display: flex; flex: 1; flex-direction: column; background: #fcf8ff; }
 .dashboard-page { position: relative; isolation: isolate; width: 100%; max-width: none; flex: 1; min-height: 0; margin: 0; padding: 42px clamp(23px, 3.1vw, 44px) 46px; }
 .dashboard-page::before { position: absolute; z-index: -1; top: 0; right: 0; left: 0; height: 295px; background: linear-gradient(90deg, #f8efff 0%, #f8efffe8 35%, #f8efff43 100%), url("/maternal-care-hero.webp") center 38% / cover no-repeat; content: ""; }
@@ -473,6 +474,7 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
   .dashboard-topbar .profile-avatar { width: 27px; height: 27px; flex-basis: 27px; }
   .dashboard-layout:not(.sidebar-collapsed) .dashboard-topbar .sidebar-toggle,
   .dashboard-layout.sidebar-collapsed .dashboard-topbar .sidebar-toggle { position: static; }
+  .dashboard-layout.sidebar-collapsed .dashboard-topbar .brand { margin-left: 0; }
   .dashboard-workspace { min-height: calc(100vh - 60px); }
   .dashboard-page { padding: 32px 16px 35px; }
   .dashboard-page::before { height: 280px; background-position: 63% center; }
