@@ -6,7 +6,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { issueToken } from "../src/auth.js";
-import { Mother, SystemSetting, User, Visit } from "../src/models.js";
+import { AvailabilityRequest, Mother, SystemSetting, User, Visit } from "../src/models.js";
 import { calculateVisitDates, isMissed } from "../src/schedule.js";
 
 process.env.JWT_SECRET = "test-secret-for-maternal-health";
@@ -25,7 +25,7 @@ before(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), Mother.deleteMany({}), Visit.deleteMany({}), SystemSetting.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), Mother.deleteMany({}), Visit.deleteMany({}), AvailabilityRequest.deleteMany({}), SystemSetting.deleteMany({})]);
   const admin = await User.create({ name: "Test Admin", email: "admin@test.local", passwordHash: "hash", role: "admin" });
   const nurse = await User.create({ name: "Test Nurse", email: "nurse@test.local", passwordHash: "hash", role: "nurse" });
   const account = await User.create({ name: "Test Mother", email: "mother@test.local", passwordHash: "hash", role: "mother" });
@@ -269,6 +269,108 @@ test("mother can view her visit history and clinical notes", async () => {
   assert.equal(response.body.visits.length, 5);
   assert.equal(response.body.visits[0].notes, "Initial antenatal check completed.");
   assert.ok(response.body.visits[0].completedAt);
+});
+
+test("mothers request availability and nurses can confirm the scheduled date", async () => {
+  const requested = await request(app).post("/api/availability-requests")
+    .set("Authorization", `Bearer ${motherToken}`)
+    .send({ visitNo: 1 });
+  assert.equal(requested.status, 201);
+  assert.equal(requested.body.status, "pending");
+  assert.equal(new Date(requested.body.requestedDate).toISOString(), (await Visit.findOne({ motherId: mother.id, visitNo: 1 })).visitDate.toISOString());
+
+  const nurseList = await request(app).get("/api/availability-requests")
+    .set("Authorization", `Bearer ${nurseToken}`);
+  assert.equal(nurseList.status, 200);
+  assert.equal(nurseList.body.data[0].motherId.name, mother.name);
+
+  const confirmed = await request(app).patch(`/api/availability-requests/${requested.body._id}`)
+    .set("Authorization", `Bearer ${nurseToken}`)
+    .send({ status: "confirmed", responseMessage: "I am available." });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.body.status, "confirmed");
+
+  const motherList = await request(app).get("/api/availability-requests")
+    .set("Authorization", `Bearer ${motherToken}`);
+  assert.equal(motherList.body.data[0].responseMessage, "I am available.");
+  assert.equal(motherList.body.data[0].status, "confirmed");
+});
+
+test("nurse can propose an alternative and only the requesting mother can accept it", async () => {
+  const otherAccount = await User.create({ name: "Other Mother", email: "other-mother@test.local", passwordHash: "hash", role: "mother" });
+  const otherToken = issueToken(otherAccount);
+  const created = await request(app).post("/api/availability-requests")
+    .set("Authorization", `Bearer ${motherToken}`)
+    .send({ visitNo: 1 });
+  const alternative = new Date(Date.now() + 10 * 86400000);
+  const proposed = await request(app).patch(`/api/availability-requests/${created.body._id}`)
+    .set("Authorization", `Bearer ${nurseToken}`)
+    .send({ status: "proposed", responseDate: alternative.toISOString(), responseMessage: "I can see you on this date." });
+  assert.equal(proposed.status, 200);
+  assert.equal(proposed.body.status, "proposed");
+
+  const denied = await request(app).patch(`/api/availability-requests/${created.body._id}/accept`)
+    .set("Authorization", `Bearer ${otherToken}`)
+    .send({});
+  assert.equal(denied.status, 404);
+
+  const accepted = await request(app).patch(`/api/availability-requests/${created.body._id}/accept`)
+    .set("Authorization", `Bearer ${motherToken}`)
+    .send({});
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.body.status, "accepted");
+  assert.equal((await Visit.findOne({ motherId: mother.id, visitNo: 1 })).visitDate.toISOString(), alternative.toISOString());
+
+  const duplicate = await request(app).post("/api/availability-requests")
+    .set("Authorization", `Bearer ${motherToken}`)
+    .send({ visitNo: 1 });
+  assert.equal(duplicate.status, 409);
+});
+
+test("availability requests require a mother and a valid future scheduled visit", async () => {
+  const nurseDenied = await request(app).post("/api/availability-requests")
+    .set("Authorization", `Bearer ${nurseToken}`)
+    .send({ visitNo: 1 });
+  assert.equal(nurseDenied.status, 403);
+
+  const invalid = await request(app).post("/api/availability-requests")
+    .set("Authorization", `Bearer ${motherToken}`)
+    .send({ visitNo: 6 });
+  assert.equal(invalid.status, 400);
+});
+
+test("AI help requires authentication, validates chat history, and uses the server-side Gemini key", async () => {
+  const anonymous = await request(app).post("/api/ai-help/chat").send({ messages: [{ role: "user", text: "How do I view my visits?" }] });
+  assert.equal(anonymous.status, 401);
+
+  const malformed = await request(app).post("/api/ai-help/chat")
+    .set("Authorization", `Bearer ${motherToken}`)
+    .send({ messages: [{ role: "model", text: "A reply without a question" }] });
+  assert.equal(malformed.status, 400);
+
+  const unconfiguredApp = createApp({ aiHelp: { apiKey: "" } });
+  const unconfigured = await request(unconfiguredApp).post("/api/ai-help/chat")
+    .set("Authorization", `Bearer ${motherToken}`)
+    .send({ messages: [{ role: "user", text: "How do I view my visits?" }] });
+  assert.equal(unconfigured.status, 503);
+
+  let upstreamRequest;
+  const configuredApp = createApp({
+    aiHelp: {
+      apiKey: "test-gemini-key",
+      fetchImpl: async (url, options) => {
+        upstreamRequest = { url, options };
+        return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "Open your dashboard to review visits." }] } }] }) };
+      }
+    }
+  });
+  const answer = await request(configuredApp).post("/api/ai-help/chat")
+    .set("Authorization", `Bearer ${motherToken}`)
+    .send({ messages: [{ role: "user", text: "How do I view my visits?" }] });
+  assert.equal(answer.status, 200);
+  assert.equal(answer.body.answer, "Open your dashboard to review visits.");
+  assert.equal(upstreamRequest.options.headers["x-goog-api-key"], "test-gemini-key");
+  assert.match(upstreamRequest.url, /gemini-2\.5-flash:generateContent/);
 });
 
 test("nurse can add notes to completed visits, but mothers cannot edit them", async () => {

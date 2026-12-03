@@ -3,10 +3,11 @@ import cors from "cors";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { z } from "zod";
-import { User, Mother, Visit } from "./models.js";
+import { Mother, Visit, AvailabilityRequest } from "./models.js";
 import { createAuthRouter, requireAuth, requireRole } from "./auth.js";
 import { createAdminRouter } from "./admin.js";
 import { createWhatsAppWebhook } from "./whatsapp.js";
+import { createAiHelpRouter } from "./ai-help.js";
 import { calculateVisitDates, canLogVisit, isMissed, startOfUtcDay } from "./schedule.js";
 
 const motherInput = z.object({
@@ -33,7 +34,7 @@ function isValidId(id) {
   return mongoose.isValidObjectId(id);
 }
 
-export function createApp() {
+export function createApp({ aiHelp } = {}) {
   const app = express();
   app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173" }));
   app.use(express.json({
@@ -45,6 +46,100 @@ export function createApp() {
   app.use("/api/auth", createAuthRouter(express, bcrypt));
   app.use("/api/admin", createAdminRouter(express, bcrypt));
   app.use("/api/webhooks/whatsapp", createWhatsAppWebhook(express));
+  app.use("/api/ai-help", createAiHelpRouter(express, aiHelp));
+
+  app.get("/api/availability-requests", requireAuth, requireRole("mother", "nurse"), async (req, res, next) => {
+    try {
+      let filter = {};
+      if (req.auth.role === "mother") {
+        const mother = await Mother.findOne({ userId: req.auth.sub }).select("_id").lean();
+        if (!mother) return res.json({ data: [] });
+        filter = { motherId: mother._id };
+      }
+      const requests = await AvailabilityRequest.find(filter)
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .populate("motherId", "name dueDate")
+        .lean();
+      res.json({ data: requests });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/availability-requests", requireAuth, requireRole("mother"), async (req, res, next) => {
+    const input = z.object({ visitNo: z.coerce.number().int().min(1).max(5) }).strict().safeParse(req.body);
+    if (!input.success) return res.status(400).json({ error: "Choose a scheduled visit to request." });
+    try {
+      const mother = await Mother.findOne({ userId: req.auth.sub });
+      if (!mother) return res.status(404).json({ error: "Your care plan could not be found." });
+      const visit = await Visit.findOne({ motherId: mother.id, visitNo: input.data.visitNo });
+      if (!visit || visit.completedAt) return res.status(400).json({ error: "Choose an uncompleted scheduled visit." });
+      if (visit.visitDate < startOfUtcDay(new Date())) return res.status(400).json({ error: "Requests are only available for today or future visits." });
+      const availabilityRequest = await AvailabilityRequest.create({
+        motherId: mother.id,
+        visitNo: visit.visitNo,
+        requestedDate: visit.visitDate
+      });
+      res.status(201).json(availabilityRequest);
+    } catch (error) {
+      if (error?.code === 11000) return res.status(409).json({ error: "You have already requested nurse availability for this visit." });
+      next(error);
+    }
+  });
+
+  app.patch("/api/availability-requests/:id", requireAuth, requireRole("nurse"), async (req, res, next) => {
+    if (!isValidId(req.params.id)) return res.status(404).json({ error: "Availability request not found." });
+    const input = z.discriminatedUnion("status", [
+      z.object({ status: z.literal("confirmed"), responseMessage: z.string().trim().max(500).default("") }).strict(),
+      z.object({
+        status: z.literal("proposed"),
+        responseDate: z.coerce.date(),
+        responseMessage: z.string().trim().min(1).max(500)
+      }).strict()
+    ]).safeParse(req.body);
+    if (!input.success) return res.status(400).json({ error: "Confirm the requested date or provide an available alternative date and message." });
+    try {
+      const availabilityRequest = await AvailabilityRequest.findById(req.params.id).populate("motherId", "dueDate");
+      if (!availabilityRequest) return res.status(404).json({ error: "Availability request not found." });
+      if (availabilityRequest.status !== "pending") return res.status(409).json({ error: "This request has already received a nurse response." });
+      const visit = await Visit.findOne({ motherId: availabilityRequest.motherId._id, visitNo: availabilityRequest.visitNo });
+      if (!visit || visit.completedAt) return res.status(400).json({ error: "This visit is no longer available for scheduling." });
+      const responseDate = input.data.status === "confirmed" ? availabilityRequest.requestedDate : input.data.responseDate;
+      if (input.data.status === "confirmed" && responseDate < startOfUtcDay(new Date())) {
+        return res.status(400).json({ error: "The requested visit date has passed. Suggest a future alternative instead." });
+      }
+      if (input.data.status === "proposed" && (responseDate <= new Date() || responseDate >= availabilityRequest.motherId.dueDate)) {
+        return res.status(400).json({ error: "The alternative date must be in the future and before the expected due date." });
+      }
+      availabilityRequest.status = input.data.status;
+      availabilityRequest.responseDate = responseDate;
+      availabilityRequest.responseMessage = input.data.responseMessage;
+      await availabilityRequest.save();
+      res.json(availabilityRequest);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.patch("/api/availability-requests/:id/accept", requireAuth, requireRole("mother"), async (req, res, next) => {
+    if (!isValidId(req.params.id)) return res.status(404).json({ error: "Availability request not found." });
+    try {
+      const mother = await Mother.findOne({ userId: req.auth.sub }).select("_id").lean();
+      const availabilityRequest = await AvailabilityRequest.findOne({ _id: req.params.id, motherId: mother?._id });
+      if (!availabilityRequest) return res.status(404).json({ error: "Availability request not found." });
+      if (availabilityRequest.status !== "proposed") return res.status(400).json({ error: "There is no proposed alternative to accept." });
+      if (availabilityRequest.responseDate < startOfUtcDay(new Date())) return res.status(400).json({ error: "This proposed date has passed. Contact your nurse for another arrangement." });
+      const visit = await Visit.findOne({ motherId: mother._id, visitNo: availabilityRequest.visitNo });
+      if (!visit || visit.completedAt) return res.status(400).json({ error: "This visit is no longer available for rescheduling." });
+      visit.visitDate = availabilityRequest.responseDate;
+      availabilityRequest.status = "accepted";
+      await Promise.all([visit.save(), availabilityRequest.save()]);
+      res.json(availabilityRequest);
+    } catch (error) {
+      next(error);
+    }
+  });
 
   app.get("/api/mothers", requireAuth, async (req, res, next) => {
     const page = paginated(req.query);
@@ -107,6 +202,7 @@ export function createApp() {
       if (input.data.dueDate) {
         await Visit.deleteMany({ motherId: mother.id });
         await Visit.insertMany(calculateVisitDates(mother.dueDate).map((visit) => ({ ...visit, motherId: mother.id })));
+        await AvailabilityRequest.deleteMany({ motherId: mother.id });
       }
       res.json(mother);
     } catch (error) {
@@ -119,7 +215,10 @@ export function createApp() {
     try {
       const mother = await Mother.findByIdAndDelete(req.params.id);
       if (!mother) return res.status(404).json({ error: "Mother not found." });
-      await Visit.deleteMany({ motherId: mother.id });
+      await Promise.all([
+        Visit.deleteMany({ motherId: mother.id }),
+        AvailabilityRequest.deleteMany({ motherId: mother.id })
+      ]);
       res.status(204).end();
     } catch (error) {
       next(error);

@@ -275,6 +275,48 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
   .dashboard-topbar { padding-right: 20px; padding-left: 20px; }
   .dashboard-topbar .topbar-right { gap: 10px; }
 }
+.availability-panel { margin: 20px 0 25px; padding: 18px; border: 1px solid #e7d6fa; border-radius: 14px; background: #ffffffed; box-shadow: 0 4px 13px #4b16780c; }
+.availability-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.availability-heading h2 { margin: 0 0 4px; color: #321453; font-size: 15px; }
+.availability-heading p { max-width: 600px; margin: 0; color: #765b90; font-size: 10px; line-height: 1.5; }
+.availability-request-form { display: flex; align-items: end; gap: 10px; margin-bottom: 13px; }
+.availability-select { min-width: 0; display: grid; flex: 1; gap: 5px; color: #5b3b76; font-size: 10px; font-weight: 700; }
+.availability-select input, .availability-select select, .availability-select textarea { width: 100%; min-height: 37px; padding: 8px 10px; border: 1px solid #e3d6ec; border-radius: 8px; color: #392257; background: #fff; font: inherit; font-weight: 500; }
+.availability-select textarea { min-height: 58px; resize: vertical; }
+.availability-list { display: grid; gap: 9px; }
+.availability-request { display: grid; gap: 10px; padding: 12px; border: 1px solid #eee5f5; border-radius: 10px; background: #fff; }
+.availability-request-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.availability-request-top > div { min-width: 0; display: grid; gap: 4px; }
+.availability-request-top strong { color: #392257; font-size: 11px; }
+.availability-request-top span { color: #806b91; font-size: 9px; }
+.availability-request-top .availability-status { flex: 0 0 auto; padding: 5px 8px; border-radius: 20px; color: #79550b; background: #fff2cc; font-size: 9px; font-weight: 700; }
+.availability-request-top .availability-confirmed, .availability-request-top .availability-accepted { color: #17684d; background: #dcf4e9; }
+.availability-request-top .availability-proposed { color: #6032a0; background: #eee3ff; }
+.availability-response, .availability-message { margin: 0; color: #684e7d; font-size: 10px; line-height: 1.5; }
+.availability-response strong { color: #321453; }
+.availability-reply { display: grid; gap: 9px; padding-top: 9px; border-top: 1px solid #f0e8f7; }
+.availability-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.availability-empty { margin: 0; color: #806b91; font-size: 10px; }
+.ai-help-widget { position: fixed; z-index: 20; right: 22px; bottom: 22px; display: grid; justify-items: end; gap: 10px; }
+.ai-help-launcher { min-height: 47px; display: inline-flex; align-items: center; gap: 8px; padding: 0 17px; border: 0; border-radius: 24px; color: #fff; background: #7116bd; box-shadow: 0 7px 22px #35135545; font: 700 12px Manrope, sans-serif; cursor: pointer; }
+.ai-help-launcher:hover { background: #58108e; }
+.ai-help-launcher:first-letter { font-size: 17px; }
+.ai-help-panel { width: min(365px, calc(100vw - 28px)); height: min(535px, calc(100vh - 105px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e3d4f1; border-radius: 16px; background: #fff; box-shadow: 0 14px 42px #2411383b; }
+.ai-help-header { min-height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; color: #fff; background: linear-gradient(110deg, #54108e, #8021c8); }
+.ai-help-header div { display: grid; gap: 3px; }
+.ai-help-header strong { font-size: 13px; }
+.ai-help-header span { color: #f0ddff; font-size: 9px; }
+.ai-help-header button { width: 30px; height: 30px; border: 0; border-radius: 50%; color: #fff; background: #ffffff20; font-size: 22px; cursor: pointer; }
+.ai-help-disclaimer { padding: 9px 13px; color: #67537b; background: #f7f0ff; font-size: 9px; line-height: 1.5; }
+.ai-help-messages { flex: 1; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; padding: 13px; }
+.ai-help-message { max-width: 88%; margin: 0; padding: 9px 11px; border-radius: 12px; color: #392257; background: #f3edf8; font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-help-user { align-self: flex-end; color: #fff; background: #7116bd; }
+.ai-help-model { align-self: flex-start; }
+.ai-help-error { padding: 7px 12px; color: #a23838; font-size: 10px; }
+.ai-help-form { display: flex; gap: 7px; padding: 10px; border-top: 1px solid #eee6f4; }
+.ai-help-form input { min-width: 0; min-height: 38px; flex: 1; padding: 0 10px; border: 1px solid #e3d6ec; border-radius: 20px; color: #392257; font: inherit; font-size: 11px; }
+.ai-help-form button { min-width: 53px; padding: 0 12px; border: 0; border-radius: 20px; color: #fff; background: #7116bd; font-size: 10px; font-weight: 700; cursor: pointer; }
+.ai-help-form button:disabled { opacity: .55; cursor: wait; }
 .dashboard-contact { color: #fff; background: #351355; }
 .dashboard-contact-inner { max-width: 1180px; min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 0 auto; padding: 15px 28px; }
 .dashboard-contact-details { display: grid; gap: 8px; padding-left: 20px; border-left: 1px solid #ffffff80; }
@@ -390,6 +432,11 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
   .notification-popover { position: fixed; top: 72px; right: 12px; width: min(320px, calc(100vw - 24px)); }
   .page-wrap { padding: 36px 18px 60px; }
   .dashboard-layout { display: block; min-height: 100vh; padding-bottom: 62px; }
+  .ai-help-widget { right: 12px; bottom: 78px; }
+  .ai-help-panel { height: min(500px, calc(100vh - 165px)); }
+  .availability-panel { padding: 14px 12px; }
+  .availability-request-form { align-items: stretch; flex-direction: column; }
+  .availability-request-form .button { align-self: flex-start; }
   .dashboard-main { min-height: 100vh; }
   .dashboard-topbar { height: 60px; flex-basis: 60px; padding: 0 13px; }
   .dashboard-topbar .brand { gap: 8px; font-size: 13px; }

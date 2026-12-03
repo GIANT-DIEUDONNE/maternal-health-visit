@@ -25,3 +25,9 @@ test("administrator dashboard labels and dynamic counts are translated", () => {
   assert.equal(translateText("5 active · 2 inactive", "rw"), "5 barakora · 2 ntibakora");
   assert.equal(translateText("3 care records", "fr"), "3 dossiers de soins");
 });
+
+test("availability requests and AI help labels are translated", () => {
+  assert.equal(translateText("Ask about nurse availability", "fr"), "Demander si l’infirmière est disponible");
+  assert.equal(translateText("Accept alternative date", "rw"), "Emera indi tariki");
+  assert.equal(translateText("AI Help", "fr"), "Aide IA");
+});

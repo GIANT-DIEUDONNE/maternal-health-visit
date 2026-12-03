@@ -45,7 +45,21 @@ const systemSettingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const availabilityRequestSchema = new mongoose.Schema(
+  {
+    motherId: { type: mongoose.Schema.Types.ObjectId, ref: "Mother", required: true, index: true },
+    visitNo: { type: Number, required: true, min: 1, max: 5 },
+    requestedDate: { type: Date, required: true },
+    status: { type: String, enum: ["pending", "confirmed", "proposed", "accepted"], default: "pending" },
+    responseDate: { type: Date, default: null },
+    responseMessage: { type: String, trim: true, maxlength: 500, default: "" }
+  },
+  { timestamps: true }
+);
+availabilityRequestSchema.index({ motherId: 1, visitNo: 1 }, { unique: true });
+
 export const User = mongoose.models.User || mongoose.model("User", userSchema);
 export const Mother = mongoose.models.Mother || mongoose.model("Mother", motherSchema);
 export const Visit = mongoose.models.Visit || mongoose.model("Visit", visitSchema);
 export const SystemSetting = mongoose.models.SystemSetting || mongoose.model("SystemSetting", systemSettingSchema);
+export const AvailabilityRequest = mongoose.models.AvailabilityRequest || mongoose.model("AvailabilityRequest", availabilityRequestSchema);

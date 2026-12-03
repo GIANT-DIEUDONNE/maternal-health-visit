@@ -417,6 +417,76 @@ const phraseTranslations = {
   "Due date:": ["Date prévue :", "Itariki yo kubyara:"],
   "Text": ["Envoyer un SMS", "Ohereza ubutumwa"],
   "Dashboard": ["Tableau de bord", "Paji y'ibanze"],
+  "AI Help": ["Aide IA", "Ubufasha bwa AI"],
+  "AI Help chat": ["Discussion avec l’assistant IA", "Ikiganiro n'umufasha wa AI"],
+  "AI help chat": ["Discussion avec l’assistant IA", "Ikiganiro n'umufasha wa AI"],
+  "Gemini assistant": ["Assistant Gemini", "Umufasha wa Gemini"],
+  "Close AI help": ["Fermer l’aide IA", "Funga ubufasha bwa AI"],
+  "Close help": ["Fermer l’aide", "Funga ubufasha"],
+  "Ask AI for help": ["Demander de l’aide à l’IA", "Saba AI kugufasha"],
+  "Ask how to use the system...": ["Demandez comment utiliser le système…", "Baza uko wakoresha sisitemu..."],
+  "AI can make mistakes. Don’t share personal or medical details. For medical concerns, contact a healthcare professional.": [
+    "L’IA peut se tromper. Ne partagez pas d’informations personnelles ou médicales. Pour toute question médicale, contactez un professionnel de santé.",
+    "AI ishobora kwibeshya. Ntutanga amakuru akuranga cyangwa y'ubuvuzi. Ku bibazo by'ubuzima, vugana n'umukozi w'ubuzima."
+  ],
+  "Hello! I can help you use this system or answer general questions. What would you like help with?": [
+    "Bonjour ! Je peux vous aider à utiliser ce système ou répondre à des questions générales. De quoi avez-vous besoin ?",
+    "Muraho! Nashobora kugufasha gukoresha iyi sisitemu cyangwa gusubiza ibibazo rusange. Wakenera ubufasha ku ki?"
+  ],
+  "Thinking...": ["Réflexion…", "Tekereza..."],
+  "Send": ["Envoyer", "Ohereza"],
+  "Mother visit requests": ["Demandes de disponibilité des mères", "Ubusabe bw'ababyeyi bwo kumenya ko umuforomo ahari"],
+  "Ask about nurse availability": ["Demander si l’infirmière est disponible", "Baza niba umuforomo ahari"],
+  "Review requests and confirm the scheduled date or suggest another date.": [
+    "Consultez les demandes et confirmez la date prévue ou proposez une autre date.",
+    "Reba ubusabe wemeze itariki yari iteganyijwe cyangwa utange indi tariki."
+  ],
+  "Ask your nurse to confirm your scheduled visit. Their reply will appear here.": [
+    "Demandez à votre infirmière de confirmer votre visite prévue. Sa réponse apparaîtra ici.",
+    "Saba umuforomo wawe kwemeza gahunda yo gusurwa. Igisubizo cye kizagaragara hano."
+  ],
+  "Refresh": ["Actualiser", "Vugurura"],
+  "Choose a visit": ["Choisir une visite", "Hitamo gahunda yo gusurwa"],
+  "Scheduled visit": ["Visite prévue", "Gahunda yo gusurwa"],
+  "Ask nurse": ["Demander à l’infirmière", "Baza umuforomo"],
+  "Sending...": ["Envoi…", "Birimo koherezwa..."],
+  "No requests yet. Choose a scheduled visit to ask your nurse.": [
+    "Aucune demande pour le moment. Choisissez une visite prévue pour interroger votre infirmière.",
+    "Nta busabe burahari. Hitamo gahunda iteganyijwe ubaze umuforomo wawe."
+  ],
+  "There are no unrequested upcoming visits.": ["Aucune visite à venir sans demande.", "Nta gahunda yo gusurwa iteganyijwe itarasabirwa kumenya ko umuforomo ahari."],
+  "There are no visit availability requests yet.": ["Aucune demande de disponibilité pour le moment.", "Nta busabe bwo kumenya ko umuforomo ahari burahari."],
+  "Loading your scheduled visits...": ["Chargement de vos visites prévues…", "Gahunda zawe zo gusurwa zirimo gufunguka..."],
+  "Visit {visitNo} · {date}": ["Visite {visitNo} · {date}", "Gusurwa {visitNo} · {date}"],
+  "Visit {visitNo} · Requested {date}": ["Visite {visitNo} · Demandée le {date}", "Gusurwa {visitNo} · Byasabwe ku wa {date}"],
+  "Your nurse is available on the requested date:": ["Votre infirmière est disponible à la date demandée :", "Umuforomo wawe azaboneka ku itariki wasabye:"],
+  "Available date:": ["Date disponible :", "Itariki azabonekaho:"],
+  "Alternative date (if unavailable)": ["Autre date (en cas d’indisponibilité)", "Indi tariki (niba atabonetse)"],
+  "Message to mother": ["Message à la mère", "Ubutumwa bugenewe mama"],
+  "Optional confirmation or a note about the alternative date": ["Confirmation facultative ou note concernant l’autre date", "Kwemeza cyangwa ubutumwa ku yindi tariki (si ngombwa)"],
+  "Confirm date": ["Confirmer la date", "Emeza itariki"],
+  "Suggest alternative": ["Proposer une autre date", "Tanga indi tariki"],
+  "Accept alternative date": ["Accepter l’autre date", "Emera indi tariki"],
+  "pending": ["En attente", "Birategerejwe"],
+  "confirmed": ["Confirmée", "Byemejwe"],
+  "proposed": ["Proposée", "Byatanzwe"],
+  "accepted": ["Acceptée", "Byemewe"],
+  "AI help is not configured yet. Please contact your administrator.": [
+    "L’aide IA n’est pas encore configurée. Veuillez contacter votre administrateur.",
+    "Ubufasha bwa AI ntiburashyirwaho. Vugana n'umuyobozi wa sisitemu."
+  ],
+  "AI help is temporarily unavailable. Please try again later.": [
+    "L’aide IA est temporairement indisponible. Veuillez réessayer plus tard.",
+    "Ubufasha bwa AI ntibuboneka ubu. Ongera ugerageze nyuma."
+  ],
+  "AI help did not return a response. Please try again.": [
+    "L’aide IA n’a pas répondu. Veuillez réessayer.",
+    "Ubufasha bwa AI ntibwasubije. Ongera ugerageze."
+  ],
+  "AI help took too long to respond. Please try again.": [
+    "L’aide IA a mis trop de temps à répondre. Veuillez réessayer.",
+    "Ubufasha bwa AI bwatinze gusubiza. Ongera ugerageze."
+  ],
   "Health Records": ["Dossiers médicaux", "Inyandiko z'ubuzima"],
   "Dashboard navigation": ["Navigation du tableau de bord", "Kuyobora paji y'ibanze"],
   "Main navigation": ["Navigation principale", "Kuyobora ahabanza"],

@@ -105,6 +105,7 @@ function AppContent() {
         <Route path="/mothers/:id" element={<Protected session={session}><MotherDetail session={session} visitReminder={visitReminder} onLogout={logout} onLanguageChange={updateLanguage} /></Protected>} />
         <Route path="*" element={<Navigate to={session ? "/dashboard" : "/"} replace />} />
       </Routes>
+      {session && <AiHelpChat session={session} />}
     </div>
   );
 }
@@ -254,6 +255,8 @@ function Protected({ session, role, children }) {
 
 function useVisitReminder(token, isMother, remindersEnabled) {
   const [state, setState] = useState({ loading: false, error: "", visit: null, visits: [] });
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const refresh = useCallback(() => setRefreshVersion((version) => version + 1), []);
   useEffect(() => {
     let active = true;
     if (!isMother || !token) {
@@ -274,8 +277,8 @@ function useVisitReminder(token, isMother, remindersEnabled) {
         if (active) setState({ loading: false, error: error.message, visit: null, visits: [] });
       });
     return () => { active = false; };
-  }, [isMother, remindersEnabled, token]);
-  return state;
+  }, [isMother, remindersEnabled, refreshVersion, token]);
+  return { ...state, refresh };
 }
 
 function Header({ session, onLogout, visitReminder, dashboard = false, onLanguageChange }) {
@@ -622,6 +625,7 @@ function Dashboard({ session, visitReminder, onLogout, onLanguageChange }) {
               </>}
             </div>
             {session.user.role === "nurse" && missed.length > 0 && <div className="notice dashboard-follow-up"><span aria-hidden="true">♟</span><p><strong>{missed.length} {missed.length === 1 ? "mother has" : "mothers have"} visits to follow up.</strong> Review their care plans below.</p><a href="#care-plans" aria-label="Review care plans">›</a></div>}
+            <AvailabilityPanel session={session} visits={motherVisits} visitsLoading={visitReminder.loading && session.user.role === "mother"} onRequestAccepted={visitReminder.refresh} />
             <div className="section-heading dashboard-section-heading" id="care-plans">
               <div className="dashboard-section-title"><span className="dashboard-section-icon" aria-hidden="true">♟</span><div><h2>{session.user.role === "nurse" ? "Mother care plans" : "My care plan"}</h2><p>{session.user.role === "nurse" ? "A clear view of each journey and next step." : "Your visits, thoughtfully planned around your due date."}</p></div></div>
               <span className="results-count">{result.pagination?.total ?? 0} {result.pagination?.total === 1 ? "profile" : "profiles"}</span>
@@ -638,6 +642,194 @@ function Dashboard({ session, visitReminder, onLogout, onLanguageChange }) {
         </div>
       </div>
     </div>
+    </LocalizedMarkup>
+  );
+}
+
+function AvailabilityPanel({ session, visits, visitsLoading, onRequestAccepted }) {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [selectedVisit, setSelectedVisit] = useState("");
+  const [drafts, setDrafts] = useState({});
+  const { t } = useLanguage();
+  const isNurse = session.user.role === "nurse";
+
+  const load = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    try {
+      const result = await api("/availability-requests", { token: session.token });
+      setRequests(result.data);
+      setError("");
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      if (showLoading) setLoading(false);
+    }
+  }, [session.token]);
+
+  useEffect(() => {
+    load();
+    const interval = window.setInterval(() => load(false), 60_000);
+    return () => window.clearInterval(interval);
+  }, [load]);
+
+  const requestedVisits = new Set(requests.map((request) => request.visitNo));
+  const today = startOfUtcDay(new Date()).getTime();
+  const availableVisits = visits.filter((visit) =>
+    !visit.completedAt &&
+    startOfUtcDay(visit.visitDate).getTime() >= today &&
+    !requestedVisits.has(visit.visitNo)
+  );
+
+  const submitRequest = async (event) => {
+    event.preventDefault();
+    if (!selectedVisit) return;
+    setBusy("new");
+    setError("");
+    try {
+      await api("/availability-requests", {
+        token: session.token,
+        method: "POST",
+        body: JSON.stringify({ visitNo: Number(selectedVisit) })
+      });
+      setSelectedVisit("");
+      await load(false);
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const respond = async (request, status) => {
+    const draft = drafts[request._id] || {};
+    const body = status === "confirmed"
+      ? { status, responseMessage: draft.message || "" }
+      : { status, responseDate: draft.date, responseMessage: draft.message || "" };
+    setBusy(request._id);
+    setError("");
+    try {
+      await api(`/availability-requests/${request._id}`, {
+        token: session.token,
+        method: "PATCH",
+        body: JSON.stringify(body)
+      });
+      await load(false);
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const acceptAlternative = async (request) => {
+    setBusy(request._id);
+    setError("");
+    try {
+      await api(`/availability-requests/${request._id}/accept`, { token: session.token, method: "PATCH", body: "{}" });
+      await load(false);
+      onRequestAccepted();
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <LocalizedMarkup>
+      <section className="availability-panel" aria-labelledby="availability-heading">
+        <div className="availability-heading">
+          <div><h2 id="availability-heading">{isNurse ? "Mother visit requests" : "Ask about nurse availability"}</h2><p>{isNurse ? "Review requests and confirm the scheduled date or suggest another date." : "Ask your nurse to confirm your scheduled visit. Their reply will appear here."}</p></div>
+          <button type="button" className="button button-outline button-small" disabled={loading} onClick={() => load()}>{loading ? "Loading..." : "Refresh"}</button>
+        </div>
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+        {!isNurse && availableVisits.length > 0 && <form className="availability-request-form" onSubmit={submitRequest}>
+          <label className="availability-select"><span>Scheduled visit</span><select value={selectedVisit} onChange={(event) => setSelectedVisit(event.target.value)} required>
+            <option value="">Choose a visit</option>
+            {availableVisits.map((visit) => <option key={visit._id} value={visit.visitNo}>{t("Visit {visitNo} · {date}", { visitNo: visit.visitNo, date: formatDate(visit.visitDate) })}</option>)}
+          </select></label>
+          <button className="button button-primary button-small" type="submit" disabled={busy === "new" || !selectedVisit}>{busy === "new" ? "Sending..." : "Ask nurse"}</button>
+        </form>}
+        {loading && requests.length === 0 ? <p className="availability-empty">Loading requests...</p> : requests.length === 0 ? (
+          <p className="availability-empty">{isNurse ? "There are no visit availability requests yet." : visitsLoading ? "Loading your scheduled visits..." : availableVisits.length ? "No requests yet. Choose a scheduled visit to ask your nurse." : "There are no unrequested upcoming visits."}</p>
+        ) : <div className="availability-list">{requests.map((request) => {
+          const motherName = typeof request.motherId === "object" ? request.motherId?.name : "";
+          const draft = drafts[request._id] || {};
+          return <article className="availability-request" key={request._id}>
+            <div className="availability-request-top">
+              <div><strong>{isNurse ? motherName : t("Visit {visitNo}", { visitNo: request.visitNo })}</strong><span>{t("Visit {visitNo} · Requested {date}", { visitNo: request.visitNo, date: formatDate(request.requestedDate) })}</span></div>
+              <span className={`availability-status availability-${request.status}`}>{request.status}</span>
+            </div>
+            {request.responseDate && <p className="availability-response">{request.status === "confirmed" ? t("Your nurse is available on the requested date:") : t("Available date:")} <strong>{formatDate(request.responseDate)}</strong></p>}
+            {request.responseMessage && <p className="availability-message">{request.responseMessage}</p>}
+            {isNurse && request.status === "pending" && <div className="availability-reply">
+              <label className="availability-select"><span>Alternative date (if unavailable)</span><input type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} max={request.motherId?.dueDate ? new Date(new Date(request.motherId.dueDate).getTime() - 86400000).toISOString().slice(0, 10) : undefined} value={draft.date || ""} onChange={(event) => setDrafts((current) => ({ ...current, [request._id]: { ...current[request._id], date: event.target.value } }))} /></label>
+              <label className="availability-select"><span>Message to mother</span><textarea rows="2" maxLength="500" value={draft.message || ""} onChange={(event) => setDrafts((current) => ({ ...current, [request._id]: { ...current[request._id], message: event.target.value } }))} placeholder="Optional confirmation or a note about the alternative date" /></label>
+              <div className="availability-actions">
+                <button className="button button-primary button-small" type="button" disabled={busy === request._id} onClick={() => respond(request, "confirmed")}>{busy === request._id ? "Saving..." : "Confirm date"}</button>
+                <button className="button button-outline button-small" type="button" disabled={busy === request._id || !draft.date || !draft.message?.trim()} onClick={() => respond(request, "proposed")}>Suggest alternative</button>
+              </div>
+            </div>}
+            {!isNurse && request.status === "proposed" && <button className="button button-primary button-small" type="button" disabled={busy === request._id} onClick={() => acceptAlternative(request)}>{busy === request._id ? "Saving..." : "Accept alternative date"}</button>}
+          </article>;
+        })}</div>}
+      </section>
+    </LocalizedMarkup>
+  );
+}
+
+function AiHelpChat({ session }) {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([{ role: "model", text: "Hello! I can help you use this system or answer general questions. What would you like help with?" }]);
+  const [question, setQuestion] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const { t } = useLanguage();
+
+  const send = async (event) => {
+    event.preventDefault();
+    const text = question.trim();
+    if (!text || busy) return;
+    const nextMessages = [...messages, { role: "user", text }];
+    setMessages(nextMessages);
+    setQuestion("");
+    setBusy(true);
+    setError("");
+    try {
+      const response = await api("/ai-help/chat", {
+        token: session.token,
+        method: "POST",
+        body: JSON.stringify({ messages: nextMessages.slice(-10) })
+      });
+      setMessages((current) => [...current, { role: "model", text: response.answer }]);
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <LocalizedMarkup>
+      <div className="ai-help-widget">
+        {open && <section className="ai-help-panel" role="dialog" aria-label="AI help chat">
+          <header className="ai-help-header"><div><strong>AI Help</strong><span>Gemini assistant</span></div><button type="button" aria-label="Close AI help" onClick={() => setOpen(false)}>×</button></header>
+          <div className="ai-help-disclaimer">{t("AI can make mistakes. Don’t share personal or medical details. For medical concerns, contact a healthcare professional.")}</div>
+          <div className="ai-help-messages" aria-live="polite">
+            {messages.map((message, index) => <p className={`ai-help-message ai-help-${message.role}`} key={`${message.role}-${index}`}>{message.text}</p>)}
+            {busy && <p className="ai-help-message ai-help-model">{t("Thinking...")}</p>}
+          </div>
+          {error && <div className="ai-help-error" role="alert">{error}</div>}
+          <form className="ai-help-form" onSubmit={send}>
+            <input aria-label={t("Ask AI for help")} value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={2000} placeholder={t("Ask how to use the system...")} disabled={busy} />
+            <button type="submit" disabled={busy || !question.trim()}>{busy ? "…" : "Send"}</button>
+          </form>
+        </section>}
+        <button className="ai-help-launcher" type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? "×" : "✦"}<span>{open ? "Close help" : "AI Help"}</span></button>
+      </div>
     </LocalizedMarkup>
   );
 }
