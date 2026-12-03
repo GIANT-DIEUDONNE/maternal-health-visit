@@ -281,9 +281,15 @@ function useVisitReminder(token, isMother, remindersEnabled) {
   return { ...state, refresh };
 }
 
-function Header({ session, onLogout, visitReminder, dashboard = false, onLanguageChange }) {
+function Header({ session, visitReminder, dashboard = false, onLanguageChange }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(true);
   const { t } = useLanguage();
+  const toggleSidebar = () => {
+    const nextVisible = !sidebarVisible;
+    setSidebarVisible(nextVisible);
+    document.querySelector(".dashboard-layout")?.classList.toggle("sidebar-collapsed", !nextVisible);
+  };
   return (
     <LocalizedMarkup>
     <header className={`topbar${dashboard ? " dashboard-topbar" : ""}`}>
@@ -315,12 +321,65 @@ function Header({ session, onLogout, visitReminder, dashboard = false, onLanguag
           </div>}
         </div>}
         <span className="role-pill">{session.user.role}</span>
-        <span className="user-name" translate="no">{session.user.name}</span>
-        <button className="text-button" onClick={onLogout}>Log out</button>
+        <Link className="topbar-profile" to="/settings" aria-label={t("Profile")}>
+          <ProfileAvatar user={session.user} />
+          <span className="user-name" translate="no">{session.user.name}</span>
+        </Link>
+        {dashboard && <button className="sidebar-toggle" type="button" aria-label={sidebarVisible ? t("Hide sidebar") : t("Show sidebar")} aria-expanded={sidebarVisible} onClick={toggleSidebar}>
+          <span /><span /><span />
+        </button>}
       </div>
     </header>
     </LocalizedMarkup>
   );
+}
+
+function ProfileAvatar({ user, className = "" }) {
+  const initials = (user.name || "").split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  return (
+    <span className={`profile-avatar ${className}`} aria-hidden="true">
+      {user.profileImage ? <img src={user.profileImage} alt="" /> : initials}
+    </span>
+  );
+}
+
+function resizeProfileImage(file) {
+  if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return Promise.reject(new Error("Choose a JPG, PNG, or WebP profile picture."));
+  }
+  if (file.size > 4 * 1024 * 1024) return Promise.reject(new Error("Profile pictures must be 4 MB or smaller."));
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("The selected picture could not be read."));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error("The selected picture is not a valid image."));
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        if (!context) {
+          reject(new Error("Your browser could not process this picture."));
+          return;
+        }
+        for (const size of [256, 192, 128]) {
+          const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          for (const quality of [0.78, 0.62]) {
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            if (dataUrl.length <= 18000) {
+              resolve(dataUrl);
+              return;
+            }
+          }
+        }
+        reject(new Error("This picture could not be compressed enough. Choose another image."));
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function AuthPage({ register = false, onAuthenticated, onLanguageChange }) {
@@ -836,13 +895,16 @@ function AiHelpChat({ session }) {
 
 function SettingsPage({ session, visitReminder, remindersEnabled, onReminderPreferenceChange, onSessionUpdate, onLogout, onLanguageChange }) {
   const [preferenceError, setPreferenceError] = useState("");
-  const [profile, setProfile] = useState({ name: session.user.name, email: session.user.email, phone: session.user.phone || "", role: session.user.role });
+  const [profile, setProfile] = useState({ name: session.user.name, email: session.user.email, phone: session.user.phone || "", role: session.user.role, profileImage: session.user.profileImage || "" });
   const [profileForm, setProfileForm] = useState({ ...profile, currentPassword: "", newPassword: "", confirmPassword: "" });
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileEditing, setProfileEditing] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
+  const [photoSaving, setPhotoSaving] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const photoInputId = useId();
   useEffect(() => {
     let active = true;
     api("/auth/profile", { token: session.token })
@@ -915,7 +977,47 @@ function SettingsPage({ session, visitReminder, remindersEnabled, onReminderPref
       setProfileSaving(false);
     }
   };
-  const initials = profile.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  const saveProfilePhoto = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setPhotoSaving(true);
+    setPhotoError("");
+    try {
+      const profileImage = await resizeProfileImage(file);
+      const updated = await api("/auth/profile", {
+        token: session.token,
+        method: "PATCH",
+        body: JSON.stringify({ profileImage })
+      });
+      const nextSession = { token: updated.token, user: updated.user };
+      onSessionUpdate(nextSession);
+      setProfile((current) => ({ ...current, profileImage: updated.user.profileImage || "" }));
+      setProfileForm((current) => ({ ...current, profileImage: updated.user.profileImage || "" }));
+    } catch (error) {
+      setPhotoError(error.message);
+    } finally {
+      setPhotoSaving(false);
+    }
+  };
+  const removeProfilePhoto = async () => {
+    setPhotoSaving(true);
+    setPhotoError("");
+    try {
+      const updated = await api("/auth/profile", {
+        token: session.token,
+        method: "PATCH",
+        body: JSON.stringify({ profileImage: null })
+      });
+      onSessionUpdate({ token: updated.token, user: updated.user });
+      setProfile((current) => ({ ...current, profileImage: "" }));
+      setProfileForm((current) => ({ ...current, profileImage: "" }));
+    } catch (error) {
+      setPhotoError(error.message);
+    } finally {
+      setPhotoSaving(false);
+    }
+  };
 
   return (
     <LocalizedMarkup>
@@ -962,12 +1064,18 @@ function SettingsPage({ session, visitReminder, remindersEnabled, onReminderPref
               ) : (
                 <>
                   <div className="settings-profile">
-                    <span className="settings-avatar" aria-hidden="true">{initials}</span>
-                    <div><strong translate="no">{profile.name}</strong><span>{profile.role === "nurse" ? "Nurse account" : "Mother account"}</span></div>
+                    <ProfileAvatar user={profile} className="settings-avatar" />
+                    <div className="settings-profile-copy"><strong translate="no">{profile.name}</strong><span>{profile.role === "admin" ? "Administrator account" : profile.role === "nurse" ? "Nurse account" : "Mother account"}</span></div>
+                    <div className="settings-photo-actions">
+                      <input id={photoInputId} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" onChange={saveProfilePhoto} disabled={photoSaving} />
+                      <label className="button button-outline button-small" htmlFor={photoInputId}>{photoSaving ? "Saving..." : profile.profileImage ? "Change photo" : "Add photo"}</label>
+                      {profile.profileImage && <button className="button button-outline button-small" type="button" onClick={removeProfilePhoto} disabled={photoSaving}>Remove</button>}
+                    </div>
                   </div>
+                  {photoError && <ErrorBanner>{photoError}</ErrorBanner>}
                   <dl className="settings-details">
                     <div><dt>Email address</dt><dd>{profile.email}</dd></div>
-                    <div><dt>Account role</dt><dd>{profile.role === "nurse" ? "Nurse" : "Mother"}</dd></div>
+                    <div><dt>Account role</dt><dd>{profile.role === "admin" ? "Administrator" : profile.role === "nurse" ? "Nurse" : "Mother"}</dd></div>
                     {profile.phone && <div><dt>Phone number</dt><dd>{profile.phone}</dd></div>}
                   </dl>
                 </>

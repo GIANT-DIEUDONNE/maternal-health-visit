@@ -28,10 +28,15 @@ const passwordResetSchema = passwordResetRequestSchema.extend({
   code: z.string().trim().regex(/^\d{4,10}$/),
   newPassword: z.string().min(8).max(100)
 });
+const profileImageSchema = z.string()
+  .max(18000)
+  .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/)
+  .nullable();
 const profileUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   email: z.string().trim().email().max(254).optional(),
   phone: phoneSchema.optional(),
+  profileImage: profileImageSchema.optional(),
   preferredLanguage: preferredLanguageSchema.optional(),
   currentPassword: z.string().min(1).max(100).optional(),
   newPassword: z.string().min(8).max(100).optional()
@@ -43,6 +48,7 @@ const profileUpdateSchema = z.object({
     input.name
     || input.email
     || input.phone
+    || input.profileImage !== undefined
     || input.preferredLanguage
     || input.newPassword
   ), {
@@ -164,7 +170,7 @@ export function createAuthRouter(express, bcrypt) {
       }
       res.status(201).json({
         token: issueToken(user),
-        user: { id: user.id, name: user.name, email: user.email, role: user.role, preferredLanguage: user.preferredLanguage }
+        user: { id: user.id, name: user.name, email: user.email, role: user.role, preferredLanguage: user.preferredLanguage, profileImage: user.profileImage || "" }
       });
     } catch (error) {
       next(error);
@@ -182,7 +188,7 @@ export function createAuthRouter(express, bcrypt) {
       if (user.isActive === false) return res.status(403).json({ error: "This account has been deactivated. Contact an administrator." });
       res.json({
         token: issueToken(user),
-        user: { id: user.id, name: user.name, email: user.email, role: user.role, preferredLanguage: user.preferredLanguage || "en" }
+        user: { id: user.id, name: user.name, email: user.email, role: user.role, preferredLanguage: user.preferredLanguage || "en", profileImage: user.profileImage || "" }
       });
     } catch (error) {
       next(error);
@@ -191,7 +197,7 @@ export function createAuthRouter(express, bcrypt) {
 
   router.get("/profile", requireAuth, async (req, res, next) => {
     try {
-      const user = await User.findById(req.auth.sub).select("name email phone role preferredLanguage");
+      const user = await User.findById(req.auth.sub).select("name email phone role preferredLanguage profileImage");
       if (!user) return res.status(404).json({ error: "Account is no longer available." });
       let phone = user.phone || "";
       if (!phone && user.role === "mother") {
@@ -205,7 +211,8 @@ export function createAuthRouter(express, bcrypt) {
           email: user.email,
           phone,
           role: user.role,
-          preferredLanguage: user.preferredLanguage || "en"
+          preferredLanguage: user.preferredLanguage || "en",
+          profileImage: user.profileImage || ""
         }
       });
     } catch (error) {
@@ -217,7 +224,7 @@ export function createAuthRouter(express, bcrypt) {
     const input = profileUpdateSchema.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: "Enter valid account details and a password change if needed." });
     try {
-      const user = await User.findById(req.auth.sub).select("name email phone role preferredLanguage passwordHash authVersion");
+      const user = await User.findById(req.auth.sub).select("name email phone role preferredLanguage profileImage passwordHash authVersion");
       if (!user) return res.status(404).json({ error: "Account is no longer available." });
       const email = input.data.email?.toLowerCase();
       if (email && email !== user.email && await User.exists({ email, _id: { $ne: user._id } })) {
@@ -233,6 +240,7 @@ export function createAuthRouter(express, bcrypt) {
       if (input.data.name) user.name = input.data.name;
       if (email) user.email = email;
       if (input.data.phone) user.phone = input.data.phone;
+      if (input.data.profileImage !== undefined) user.profileImage = input.data.profileImage || "";
       if (input.data.preferredLanguage) user.preferredLanguage = input.data.preferredLanguage;
       await user.save();
       if (user.role === "mother" && (input.data.name || input.data.phone)) {
@@ -249,7 +257,8 @@ export function createAuthRouter(express, bcrypt) {
           email: user.email,
           phone: user.phone,
           role: user.role,
-          preferredLanguage: user.preferredLanguage || "en"
+          preferredLanguage: user.preferredLanguage || "en",
+          profileImage: user.profileImage || ""
         }
       });
     } catch (error) {

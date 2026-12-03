@@ -33,6 +33,12 @@ a { color: inherit; text-decoration: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .role-pill { border-radius: 30px; background: #edf4ef; color: var(--green); padding: 6px 11px; text-transform: capitalize; font-size: 11px; font-weight: 700; }
 .user-name { font-size: 13px; font-weight: 600; }
+.topbar-profile { display: inline-flex; align-items: center; gap: 8px; }
+.profile-avatar { width: 32px; height: 32px; flex: 0 0 32px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; color: #36145a; background: #efd9ff; font: 700 10px Manrope, sans-serif; }
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sidebar-toggle { width: 36px; height: 36px; display: grid; align-content: center; justify-items: center; gap: 4px; padding: 7px; border: 1px solid #e3d5ef; border-radius: 9px; color: #5d267f; background: #fff; cursor: pointer; }
+.sidebar-toggle span { width: 17px; height: 2px; border-radius: 2px; background: currentColor; }
+.sidebar-toggle:focus-visible, .topbar-profile:focus-visible { outline: 3px solid #9a55d970; outline-offset: 2px; }
 .text-button { padding: 8px 0 8px 8px; border: 0; color: #69736e; background: none; cursor: pointer; font-size: 13px; }
 .notification-menu { position: relative; }
 .notification-button { position: relative; width: 36px; height: 36px; display: grid; place-items: center; padding: 8px; border: 1px solid #e8ebe7; border-radius: 11px; color: #52635a; background: #fff; cursor: pointer; }
@@ -104,6 +110,8 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
 .small { font-size: 10px; }
 .muted { color: #909992; }
 .dashboard-layout { min-height: 100vh; display: grid; grid-template-columns: 196px minmax(0, 1fr); background: #fbf7ff; }
+.dashboard-layout.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+.dashboard-layout.sidebar-collapsed .dashboard-sidebar { display: none; }
 .dashboard-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 22px 11px 17px; color: #fff; background: linear-gradient(180deg, #54108e, #3e0875 78%, #35066a); }
 .sidebar-brand { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 2px 6px 24px; color: #fff; text-align: center; font: 700 14px/1.2 Manrope, sans-serif; }
 .sidebar-brand-mark { width: 52px; height: 52px; display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; color: #fff; font: 34px Georgia, serif; }
@@ -129,7 +137,7 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
 .dashboard-topbar .topbar-right { gap: 16px; }
 .dashboard-topbar .role-pill { color: #19745d; background: #d7f0e8; }
 .dashboard-topbar .user-name { color: #2d164c; font-size: 11px; }
-.dashboard-topbar .text-button { color: #5d267f; }
+.dashboard-topbar .profile-avatar { width: 30px; height: 30px; flex-basis: 30px; }
 .dashboard-workspace { min-height: calc(100vh - 62px); display: flex; flex: 1; flex-direction: column; background: #fcf8ff; }
 .dashboard-page { position: relative; isolation: isolate; width: 100%; max-width: none; flex: 1; min-height: 0; margin: 0; padding: 42px clamp(23px, 3.1vw, 44px) 46px; }
 .dashboard-page::before { position: absolute; z-index: -1; top: 0; right: 0; left: 0; height: 295px; background: linear-gradient(90deg, #f8efff 0%, #f8efffe8 35%, #f8efff43 100%), url("/maternal-care-hero.webp") center 38% / cover no-repeat; content: ""; }
@@ -195,8 +203,12 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
 .settings-card-heading h2 { margin: 0 0 3px; color: #321453; font-size: 15px; letter-spacing: -.3px; }
 .settings-card-heading p { margin: 0; color: #765b90; font-size: 10px; line-height: 1.5; }
 .settings-profile { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid #f0e8f7; border-bottom: 1px solid #f0e8f7; }
-.settings-avatar { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; color: #36145a; background: #efd9ff; font: 700 12px Manrope, sans-serif; }
+.settings-avatar { width: 42px; height: 42px; flex-basis: 42px; font-size: 12px; }
 .settings-profile div, .settings-toggle-row div, .settings-support div { display: grid; gap: 4px; }
+.settings-profile-copy { min-width: 0; }
+.settings-photo-actions { display: flex !important; flex-wrap: wrap; gap: 7px !important; margin-left: auto; }
+.settings-photo-actions label { cursor: pointer; }
+.settings-photo-actions label:focus-within { outline: 3px solid #9a55d970; outline-offset: 2px; }
 .settings-profile strong, .settings-toggle-row strong, .settings-support strong { color: #30154e; font-size: 11px; }
 .settings-profile div > span, .settings-toggle-row div > span, .settings-support div > span { color: #795f91; font-size: 10px; }
 .settings-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 22px; margin: 16px 0 0; }
@@ -443,6 +455,7 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
   .notification-popover { position: fixed; top: 72px; right: 12px; width: min(320px, calc(100vw - 24px)); }
   .page-wrap { padding: 36px 18px 60px; }
   .dashboard-layout { display: block; min-height: 100vh; padding-bottom: 62px; }
+  .dashboard-layout.sidebar-collapsed { padding-bottom: 0; }
   .ai-help-widget { right: 12px; bottom: 78px; }
   .ai-help-panel { height: min(500px, calc(100vh - 165px)); }
   .availability-panel { padding: 14px 12px; }
@@ -454,7 +467,7 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -1px; }
   .dashboard-topbar .brand-mark { width: 32px; height: 32px; font-size: 19px; }
   .dashboard-topbar .topbar-right { gap: 4px; }
   .dashboard-topbar .role-pill { padding: 5px 8px; font-size: 9px; }
-  .dashboard-topbar .text-button { font-size: 11px; }
+  .dashboard-topbar .profile-avatar { width: 27px; height: 27px; flex-basis: 27px; }
   .dashboard-workspace { min-height: calc(100vh - 60px); }
   .dashboard-page { padding: 32px 16px 35px; }
   .dashboard-page::before { height: 280px; background-position: 63% center; }

@@ -203,6 +203,51 @@ test("users can save and retrieve a supported language preference", async (t) =>
   assert.equal(profile.body.user.preferredLanguage, "rw");
 });
 
+test("users can save and remove a validated profile picture", async (t) => {
+  const user = createTestUser();
+  user._id = user.id;
+  t.mock.method(User, "findById", () => ({ select: async () => user }));
+  const app = createTestApp();
+  const authorization = `Bearer ${issueToken(user)}`;
+  const profileImage = "data:image/jpeg;base64,Zm9v";
+
+  const updated = await request(app)
+    .patch("/api/auth/profile")
+    .set("Authorization", authorization)
+    .send({ profileImage });
+
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.user.profileImage, profileImage);
+  const profile = await request(app).get("/api/auth/profile").set("Authorization", authorization);
+  assert.equal(profile.body.user.profileImage, profileImage);
+
+  const removed = await request(app)
+    .patch("/api/auth/profile")
+    .set("Authorization", authorization)
+    .send({ profileImage: null });
+  assert.equal(removed.status, 200);
+  assert.equal(removed.body.user.profileImage, "");
+});
+
+test("profile pictures reject unsupported data and payloads that exceed the storage limit", async (t) => {
+  const user = createTestUser();
+  user._id = user.id;
+  t.mock.method(User, "findById", () => ({ select: async () => user }));
+  const authorization = `Bearer ${issueToken(user)}`;
+
+  const unsupported = await request(createTestApp())
+    .patch("/api/auth/profile")
+    .set("Authorization", authorization)
+    .send({ profileImage: "https://example.test/profile.jpg" });
+  assert.equal(unsupported.status, 400);
+
+  const oversized = await request(createTestApp())
+    .patch("/api/auth/profile")
+    .set("Authorization", authorization)
+    .send({ profileImage: `data:image/jpeg;base64,${"A".repeat(18000)}` });
+  assert.equal(oversized.status, 400);
+});
+
 test("accounts without a saved language use English by default", async (t) => {
   const user = createTestUser();
   user._id = user.id;

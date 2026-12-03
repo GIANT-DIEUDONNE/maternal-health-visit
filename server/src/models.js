@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ["admin", "nurse", "mother"], required: true },
     isActive: { type: Boolean, default: true },
     phone: { type: String, trim: true },
+    profileImage: { type: String, maxlength: 18000, default: "" },
     preferredLanguage: { type: String, enum: ["en", "rw", "fr"], default: "en" },
     authVersion: { type: Number, default: 0 }
   },
