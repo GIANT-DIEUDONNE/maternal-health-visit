@@ -51,6 +51,21 @@ test("login succeeds with email and password without human verification", async 
   assert.equal(response.body.user.preferredLanguage, "rw");
 });
 
+test("login rejects a valid account when the selected account type is wrong", async (t) => {
+  const user = createTestUser();
+  t.mock.method(User, "findOne", async () => user);
+  t.mock.method(bcrypt, "compare", async () => true);
+
+  const response = await request(createTestApp()).post("/api/auth/login").send({
+    email,
+    password: "password123",
+    role: "admin"
+  });
+
+  assert.equal(response.status, 403);
+  assert.match(response.body.error, /selected account type/);
+});
+
 test("registration saves the selected language on the new account", async (t) => {
   let savedUser;
   t.mock.method(User, "exists", async () => false);

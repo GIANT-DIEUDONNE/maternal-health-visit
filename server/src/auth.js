@@ -18,7 +18,8 @@ const registerSchema = z.object({
 
 const loginSchema = z.object({
   email: z.string().trim().email(),
-  password: z.string().min(1)
+  password: z.string().min(1),
+  role: z.enum(["admin", "nurse", "mother"]).optional()
 });
 const passwordResetRequestSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -186,6 +187,9 @@ export function createAuthRouter(express, bcrypt) {
         return res.status(401).json({ error: "Email or password is incorrect." });
       }
       if (user.isActive === false) return res.status(403).json({ error: "This account has been deactivated. Contact an administrator." });
+      if (input.data.role && input.data.role !== user.role) {
+        return res.status(403).json({ error: "This account does not match the selected account type. Choose the correct type and try again." });
+      }
       res.json({
         token: issueToken(user),
         user: { id: user.id, name: user.name, email: user.email, role: user.role, preferredLanguage: user.preferredLanguage || "en", profileImage: user.profileImage || "" }

@@ -386,7 +386,7 @@ function AuthPage({ register = false, onAuthenticated, onLanguageChange }) {
   const { language, t } = useLanguage();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [values, setValues] = useState({ role: "mother", name: "", email: "", password: "", phone: "", dueDate: "", nurseRegistrationCode: "" });
+  const [values, setValues] = useState({ role: register ? "mother" : "", name: "", email: "", password: "", phone: "", dueDate: "", nurseRegistrationCode: "" });
   const submit = async (event) => {
     event.preventDefault();
     setError("");
@@ -397,7 +397,7 @@ function AuthPage({ register = false, onAuthenticated, onLanguageChange }) {
         : { role: values.role, name: values.name, email: values.email, password: values.password, phone: values.phone, dueDate: values.dueDate, preferredLanguage: language };
       const { token, user } = await api(`/auth/${register ? "register" : "login"}`, {
         method: "POST",
-        body: JSON.stringify(register ? registration : { email: values.email, password: values.password })
+        body: JSON.stringify(register ? registration : { email: values.email, password: values.password, role: values.role })
       });
       onAuthenticated({ token, user });
     } catch (reason) {
@@ -415,6 +415,7 @@ function AuthPage({ register = false, onAuthenticated, onLanguageChange }) {
       <form onSubmit={submit} className="form-stack">
         {register && <Field label="Full name" value={values.name} onChange={(name) => setValues({ ...values, name })} required />}
         {register && <label className="field"><span>Account role</span><select value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })}><option value="mother">Mother</option><option value="nurse">Nurse</option></select></label>}
+        {!register && <label className="field"><span>Sign in as</span><select value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })} required><option value="" disabled>Choose your account type</option><option value="admin">System administrator</option><option value="nurse">Nurse</option><option value="mother">Mother</option></select></label>}
         <Field label="Email address" type="email" autoComplete="email" value={values.email} onChange={(email) => setValues({ ...values, email })} required />
         <Field label="Password" type="password" autoComplete={register ? "new-password" : "current-password"} value={values.password} onChange={(password) => setValues({ ...values, password })} minLength="8" required />
         {register && <Field label="Phone number (include country code)" type="tel" placeholder="+1234567890" value={values.phone} onChange={(phone) => setValues({ ...values, phone })} required />}
