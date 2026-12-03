@@ -370,7 +370,8 @@ test("AI help requires authentication, validates chat history, and uses the serv
   assert.equal(answer.status, 200);
   assert.equal(answer.body.answer, "Open your dashboard to review visits.");
   assert.equal(upstreamRequest.options.headers["x-goog-api-key"], "test-gemini-key");
-  assert.match(upstreamRequest.url, /gemini-2\.5-flash:generateContent/);
+  assert.match(upstreamRequest.url, /gemini-3\.5-flash-lite:generateContent/);
+  assert.deepEqual(JSON.parse(upstreamRequest.options.body).generationConfig, { maxOutputTokens: 700 });
 });
 
 test("nurse can add notes to completed visits, but mothers cannot edit them", async () => {

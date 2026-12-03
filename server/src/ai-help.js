@@ -29,7 +29,7 @@ const systemInstruction = [
 export function createAiHelpRouter(express, options = {}) {
   const router = express.Router();
   const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY;
-  const model = options.model ?? process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+  const model = options.model ?? process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
   const fetchImpl = options.fetchImpl ?? fetch;
 
   router.post("/chat", requireAuth, async (req, res) => {
@@ -48,12 +48,19 @@ export function createAiHelpRouter(express, options = {}) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents: input.data.messages.map(({ role, text }) => ({ role, parts: [{ text }] })),
-            generationConfig: { maxOutputTokens: 700, temperature: 0.4 }
+            generationConfig: { maxOutputTokens: 700 }
           }),
           signal: controller.signal
         }
       );
-      if (!response.ok) return res.status(502).json({ error: "AI help is temporarily unavailable. Please try again later." });
+      if (!response.ok) {
+        const details = await response.json().catch(() => ({}));
+        console.error("Gemini API request failed:", {
+          status: response.status,
+          code: details.error?.status || details.error?.code || "unknown"
+        });
+        return res.status(502).json({ error: "AI help is temporarily unavailable. Please try again later." });
+      }
       const result = await response.json();
       const answer = result.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim();
       if (!answer) return res.status(502).json({ error: "AI help did not return a response. Please try again." });
